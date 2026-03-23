@@ -1,0 +1,90 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id             String   @id @default(cuid())
+  email          String   @unique
+  hashedPassword String
+  name           String?
+  createdAt      DateTime @default(now())
+}
+
+model Tournament {
+  id              String           @id @default(cuid())
+  name            String
+  description     String?
+  teamCount       Int
+  teamSize        Int              @default(5)
+  startTime       DateTime
+  durationMinutes Int
+  status          TournamentStatus @default(OPEN)
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  signups         Signup[]
+  teams           Team[]
+  results         KeystoneResult[]
+}
+
+model Signup {
+  id            String     @id @default(cuid())
+  tournamentId  String
+  tournament    Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  characterName String
+  realm         String
+  region        String     @default("eu")
+  className     String
+  specName      String
+  role          Role
+  rating        Float
+  profileUrl    String?
+  thumbnailUrl  String?
+  teamId        String?
+  team          Team?      @relation(fields: [teamId], references: [id], onDelete: SetNull)
+  createdAt     DateTime   @default(now())
+
+  @@unique([tournamentId, characterName, realm, region])
+}
+
+model Team {
+  id           String           @id @default(cuid())
+  tournamentId String
+  tournament   Tournament       @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  name         String
+  orderIndex   Int
+  members      Signup[]
+  results      KeystoneResult[]
+  createdAt    DateTime         @default(now())
+}
+
+model KeystoneResult {
+  id            String     @id @default(cuid())
+  teamId        String
+  team          Team       @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  tournamentId  String
+  tournament    Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  dungeonName   String
+  keystoneLevel Int
+  completed     Boolean
+  timeSeconds   Int?
+  createdAt     DateTime   @default(now())
+}
+
+enum TournamentStatus {
+  OPEN
+  FULL
+  TEAMS_GENERATED
+  ACTIVE
+  COMPLETED
+}
+
+enum Role {
+  TANK
+  HEALER
+  DPS
+}
